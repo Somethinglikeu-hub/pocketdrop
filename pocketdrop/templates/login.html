@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1626">
+  <title>PocketDrop · Sign in</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-body">
+  <main class="auth-card">
+    <div class="logo">🛬</div>
+    <h1>PocketDrop</h1>
+    <p class="tagline">Share files &amp; clipboard over your network</p>
+
+    <form method="post" action="{{ url_for('login') }}" id="login-form">
+      <label for="pin">Enter the access PIN</label>
+      <input type="password" id="pin" name="pin" inputmode="numeric"
+             autocomplete="current-password" placeholder="••••"
+             required autofocus>
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+      <button type="submit" class="btn primary">Connect</button>
+    </form>
+
+    <p class="hint">Same PIN is shown on the host device.</p>
+  </main>
+  <script>window.__autoprefill = {{ request.args.get('pin', '') | tojson }};</script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

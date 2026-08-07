@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1626">
+  <title>PocketDrop</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <h1>🛬 PocketDrop</h1>
+    <button id="logout" class="btn ghost small">Leave</button>
+  </header>
+
+  <main class="wrap">
+
+    <!-- Connection card -->
+    <section class="card" id="connect-card">
+      <h2>Connect others</h2>
+      <div class="connect-grid">
+        <div class="qr-box">
+          <img id="qr" src="{{ url_for('qr') }}" alt="QR code">
+        </div>
+        <div class="connect-meta">
+          <p class="url" id="url"></p>
+          <p class="pin-line">PIN <code id="pin"></code></p>
+          <button class="btn small" id="copy-url">Copy link</button>
+        </div>
+      </div>
+      <p class="hint">Scan with your phone camera, or open the link on any device on the same Wi-Fi.</p>
+    </section>
+
+    <!-- Clipboard -->
+    <section class="card">
+      <h2>Shared clipboard</h2>
+      <textarea id="clipboard" rows="5" placeholder="Paste text here — it syncs to every connected device."></textarea>
+      <div class="row">
+        <button class="btn primary" id="clip-push">Push to devices</button>
+        <button class="btn ghost" id="clip-pull">Pull latest</button>
+        <span class="toast" id="clip-toast"></span>
+      </div>
+    </section>
+
+    <!-- Files -->
+    <section class="card">
+      <h2>Files <span class="badge" id="file-count">0</span></h2>
+
+      <form id="upload-form" class="upload-form">
+        <label class="file-btn">
+          <input type="file" id="file-input" multiple hidden>
+          + Choose files
+        </label>
+        <button type="submit" class="btn primary" id="upload-btn" disabled>Upload</button>
+        <span class="sep">or</span>
+        <button type="button" class="btn ghost" id="refresh">⟳ Refresh</button>
+      </form>
+
+      <ul id="file-list" class="file-list"></ul>
+      <p class="hint empty-hint" id="empty-hint">No files yet — drop some in!</p>
+    </section>
+  </main>
+
+  <footer class="foot">PocketDrop · share on your LAN only</footer>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

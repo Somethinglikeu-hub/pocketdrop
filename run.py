@@ -14,7 +14,7 @@ def main():
     parser = argparse.ArgumentParser(description="PocketDrop LAN server")
     parser.add_argument("--host", default="0.0.0.0", help="bind address (default 0.0.0.0)")
     parser.add_argument("--port", type=int, default=8080, help="port (default 8080)")
-    parser.add_argument("--pin", default=None, help="access PIN (default from env or 0000)")
+    parser.add_argument("--pin", default=None, help="access PIN (default from env, otherwise random)")
     parser.add_argument("--data", default="./data", help="data dir for uploads + clipboard")
     args = parser.parse_args()
 

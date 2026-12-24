@@ -56,6 +56,30 @@ def test_correct_pin_authenticates(client):
         assert s.get("authed") is True
 
 
+def test_repeated_wrong_pins_are_blocked(client):
+    for _ in range(5):
+        assert login(client, "9999").status_code == 401
+    r = login(client)  # even the right PIN has to wait now
+    assert r.status_code == 429
+    assert int(r.headers["Retry-After"]) > 0
+    with client.session_transaction() as s:
+        assert not s.get("authed")
+
+
+def test_missing_pin_gives_a_random_one(tmp_path, monkeypatch):
+    monkeypatch.delenv("POCKETDROP_PIN", raising=False)
+    app = create_app({"pin": None, "data_dir": str(tmp_path)})
+    pin = app.config["POCKETDROP_PIN"]
+    assert len(pin) == 6 and pin.isdigit()
+    assert login(app.test_client(), "None").status_code == 401
+
+
+def test_pin_from_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("POCKETDROP_PIN", "7777")
+    app = create_app({"pin": None, "data_dir": str(tmp_path)})
+    assert app.config["POCKETDROP_PIN"] == "7777"
+
+
 def test_authenticated_index(client):
     login(client)
     r = client.get("/")

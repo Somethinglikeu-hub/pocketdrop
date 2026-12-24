@@ -14,7 +14,7 @@ from flask import (
     session,
 )
 
-from .auth import check_pin
+from .auth import AttemptLimiter, check_pin, generate_pin
 from .net import base_url, get_lan_ip
 from .storage import Storage
 
@@ -27,7 +27,8 @@ def create_app(config=None):
     # Resolve data dir to an absolute path early so relative values like
     # "./data" don't end up resolved against Flask's package root by send_file().
     data_dir = os.path.abspath(config.get("data_dir", os.environ.get("POCKETDROP_DATA", "./data")))
-    pin = config.get("pin", os.environ.get("POCKETDROP_PIN", "0000"))
+    # run.py passes pin=None when --pin is missing, so fall through on empty values.
+    pin = config.get("pin") or os.environ.get("POCKETDROP_PIN") or generate_pin()
     secret_key = config.get("secret_key", os.environ.get("POCKETDROP_SECRET", secrets.token_hex(16)))
 
     app = Flask(__name__)
@@ -39,6 +40,7 @@ def create_app(config=None):
 
     storage = Storage(data_dir)
     storage_ref = {"storage": storage}  # dict so tests can swap storage if needed
+    limiter = AttemptLimiter()
 
     def is_authed():
         return session.get("authed") is True
@@ -53,12 +55,23 @@ def create_app(config=None):
     @app.post("/login")
     def login():
         pin = request.form.get("pin", "")
+        wants_json = "json" in request.headers.get("Accept", "")
+        address = request.remote_addr or ""
+        wait = limiter.retry_after(address)
+        if wait:
+            headers = {"Retry-After": str(wait)}
+            if wants_json:
+                return jsonify(ok=False, error="too_many_attempts"), 429, headers
+            message = f"Too many wrong PINs. Try again in {wait} seconds."
+            return render_template("login.html", error=message), 429, headers
         if check_pin(pin, app.config["POCKETDROP_PIN"]):
+            limiter.reset(address)
             session["authed"] = True
-            if request.headers.get("Accept", "").find("json") != -1:
+            if wants_json:
                 return jsonify(ok=True)
             return "", 204
-        if request.headers.get("Accept", "").find("json") != -1:
+        limiter.record_failure(address)
+        if wants_json:
             return jsonify(ok=False, error="wrong_pin"), 401
         return render_template("login.html", error="Wrong PIN"), 401
 

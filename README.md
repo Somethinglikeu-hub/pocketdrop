@@ -13,7 +13,8 @@ gadget on the same Wi-Fi connect by **scanning a QR code** and typing a **PIN**.
 ## Features
 
 - **QR connection** — scan to jump straight to the log-in URL (PIN pre-filled).
-- **PIN protection** — everyone on the network needs the PIN (default `0000`).
+- **PIN protection** — everyone on the network needs the PIN. A random one is
+  printed at start unless you choose it, and five wrong tries block a device for a minute.
 - **Shared clipboard** — paste text once, pull it on any device.
 - **File manager** — upload, download, list and delete files with sizes/times.
 - **Mobile-first UI** — clean dark interface that works great on a phone.
@@ -70,7 +71,8 @@ python run.py --pin 2468
 
 ## Usage
 
-Set a PIN you actually like instead of the default:
+Without `--pin` or `POCKETDROP_PIN`, every start prints a new random PIN. To keep
+the same one:
 
 ```bash
 ./pocketdrop.sh --pin 4321 --port 9000

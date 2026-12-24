@@ -20,7 +20,6 @@ cd "$(dirname "$0")"
 
 PIDFILE=".pocketdrop.pid"
 LOGFILE=".pocketdrop.log"
-DEFAULT_PIN="${POCKETDROP_PIN:-2468}"
 
 # ---- locate python -----------------------------------------------------
 if [[ -x ".venv/bin/python" ]]; then
@@ -56,7 +55,7 @@ is_running() {
   [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null
 }
 
-cmd="$1"
+cmd="${1:-}"
 if [[ -n "${cmd:-}" && "$cmd" != -* ]]; then
   shift
 fi

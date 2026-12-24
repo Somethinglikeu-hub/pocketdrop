@@ -2,6 +2,8 @@
 
 import os
 import shutil
+import tempfile
+from contextlib import contextmanager
 
 
 class Storage:
@@ -16,15 +18,39 @@ class Storage:
     # -- files ------------------------------------------------------------
     def list_files(self):
         out = []
-        for name in os.listdir(self.upload_dir):
-            path = os.path.join(self.upload_dir, name)
-            if os.path.isfile(path):
+        with os.scandir(self.upload_dir) as entries:
+            for entry in entries:
+                try:
+                    if not entry.is_file():
+                        continue
+                    info = entry.stat()
+                except FileNotFoundError:
+                    # A concurrent removal should not break the whole listing.
+                    continue
                 out.append({
-                    "name": name,
-                    "size": os.path.getsize(path),
-                    "mtime": int(os.path.getmtime(path)),
+                    "name": entry.name,
+                    "size": info.st_size,
+                    "mtime": int(info.st_mtime),
                 })
         return sorted(out, key=lambda f: f["name"].lower())
+
+    @contextmanager
+    def _staged_write(self, target, mode, **options):
+        # Stage outside the public listing, on the same filesystem as uploads.
+        with tempfile.NamedTemporaryFile(
+            mode=mode, dir=self.root, delete=False, **options
+        ) as temp:
+            try:
+                yield temp
+                temp.close()
+                os.replace(temp.name, target)
+            except BaseException:
+                temp.close()
+                try:
+                    os.unlink(temp.name)
+                except FileNotFoundError:
+                    pass
+                raise
 
     def save_upload(self, filename, stream):
         """Save an uploaded file stream under a sanitized name."""
@@ -32,7 +58,7 @@ class Storage:
         if not filename:
             raise ValueError("empty filename")
         path = os.path.join(self.upload_dir, filename)
-        with open(path, "wb") as fh:
+        with self._staged_write(path, "wb") as fh:
             shutil.copyfileobj(stream, fh)
         return filename
 
@@ -61,5 +87,5 @@ class Storage:
             return ""
 
     def set_clipboard(self, text):
-        with open(self.clipboard_path, "w", encoding="utf-8") as fh:
+        with self._staged_write(self.clipboard_path, "w", encoding="utf-8") as fh:
             fh.write(text)
